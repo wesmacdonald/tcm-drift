@@ -1,0 +1,47 @@
+trigger: none
+pr: none
+
+schedules:
+- cron: '30 */6 * * *'          # UTC – 30 min after each 6-hour monitor cycle
+  displayName: TCM drift check
+  branches:
+    include: [ main ]
+  always: true                  # run even if the repo hasn't changed
+
+parameters:
+- name: failOnDrift
+  displayName: Fail the run when active drift is found
+  type: boolean
+  default: true
+- name: monitorId
+  displayName: Limit to one monitor (blank = all monitors)
+  type: string
+  default: ' '
+
+variables:
+  serviceConnection: 'sc-tcm-graph'   # Azure Resource Manager connection using your TCM AppId (workload identity federation)
+
+pool:
+  vmImage: ubuntu-latest
+
+steps:
+- checkout: self
+
+- task: AzureCLI@2
+  displayName: Check tenant configuration for drift
+  inputs:
+    azureSubscription: $(serviceConnection)
+    scriptType: pscore
+    scriptLocation: scriptPath
+    scriptPath: scripts/Get-TcmDrift.ps1
+    arguments: >
+      -MonitorId "${{ trim(parameters.monitorId) }}"
+      -FailOnDrift $${{ parameters.failOnDrift }}
+      -OutDir "$(Build.ArtifactStagingDirectory)"
+
+- task: PublishPipelineArtifact@1
+  displayName: Publish drift report
+  condition: always()
+  inputs:
+    targetPath: $(Build.ArtifactStagingDirectory)
+    artifact: tcm-drift-$(Build.BuildNumber)
