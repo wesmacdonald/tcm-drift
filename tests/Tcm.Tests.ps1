@@ -11,6 +11,8 @@ Describe 'TCM scripts' {
 
     It 'creates a snapshot after a successful asynchronous job' {
         Mock Invoke-RestMethod {
+            $Headers.Authorization | Should -Be ('Bearer ' + 'test-token')
+            $MaximumRedirection | Should -Be 0
             if ($Method -eq 'POST') {
                 $request = $Body | ConvertFrom-Json
                 $request.resources[0] | Should -Be 'microsoft.entra.conditionalAccessPolicy'

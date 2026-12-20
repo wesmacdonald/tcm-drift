@@ -40,6 +40,8 @@ To run a check locally after authenticating with an identity having Graph read p
 ./scripts/Test-TcmDrift.ps1 -MonitorId '<monitor-id>' -ReportPath ./snapshots/drift-report.json
 ```
 
+For offline tests with Pester 5 installed, run `Invoke-Pester ./tests/Tcm.Tests.ps1`. The tests mock Graph and do not require a tenant.
+
 ## Operational considerations
 
 - Graph currently documents 30 monitors and 800 monitored resource evaluations per tenant per day. Four runs per day consume four evaluations per baseline instance. Snapshot limits include 20,000 extracted resources per month, 12 visible jobs, and seven-day retention. Check [current limits](https://learn.microsoft.com/en-us/graph/api/resources/unified-tenant-configuration-management-api-overview?view=graph-rest-1.0), licensing, and permissions before scaling.
