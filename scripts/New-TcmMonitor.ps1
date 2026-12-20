@@ -24,4 +24,4 @@ $monitor = Invoke-TcmGraph -Method POST -Uri "$TcmRoot/configurationMonitors" -B
     baseline = $baseline
 }
 if (-not $monitor.id) { throw 'Graph did not return a monitor ID; check Graph before retrying.' }
-Write-Host "Monitor created. Save this ID for the pipeline: $($monitor.id)"
+Write-Output "Monitor created. Save this ID for the pipeline: $($monitor.id)"

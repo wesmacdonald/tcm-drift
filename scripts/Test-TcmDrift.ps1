@@ -24,6 +24,9 @@ if (-not $latest.runCompletionDateTime -or
     throw "The latest successful monitor run is older than $MaxAgeHours hours or has no completion time."
 }
 $drifts = @(Get-TcmCollection -Uri "$TcmRoot/configurationDrifts?`$filter=$filter&`$select=id,monitorId,status,resourceType,baselineResourceDisplayName,firstReportedDateTime,driftedProperties")
+if (@($drifts | Where-Object { $_.status -notin @('active', 'fixed') }).Count -gt 0) {
+    throw 'Graph returned a drift with an unknown status; the monitor cannot be reported as healthy.'
+}
 $active = @($drifts | Where-Object { $_.status -eq 'active' })
 $report = [ordered]@{
     monitorId = $id
@@ -35,4 +38,4 @@ $report | ConvertTo-Json -Depth 100 | Set-Content -LiteralPath $ReportPath -Enco
 if ($active.Count -gt 0) {
     throw "Detected $($active.Count) active configuration drift(s). See the restricted report."
 }
-Write-Host "Monitor $id is healthy; no active configuration drift found."
+Write-Output "Monitor $id is healthy; no active configuration drift found."

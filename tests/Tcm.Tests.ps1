@@ -73,6 +73,38 @@ Describe 'TCM scripts' {
         { & "$script:root/scripts/Test-TcmDrift.ps1" -MonitorId $script:monitorId -ReportPath (Join-Path $TestDrive 'failed.json') } | Should -Throw '*not successful*'
     }
 
+    It 'reports healthy when the latest run is recent and no active drift exists' {
+        Mock Invoke-RestMethod {
+            if ($Uri -like '*configurationMonitors/*') { return @{ status = 'active'; mode = 'monitorOnly' } }
+            if ($Uri -like '*configurationMonitoringResults*') {
+                return @{ value = @(@{ runStatus = 'successful'; runInitiationDateTime = [DateTimeOffset]::UtcNow.ToString('o'); runCompletionDateTime = [DateTimeOffset]::UtcNow.ToString('o') }) }
+            }
+            return @{ value = @() }
+        }
+        $path = Join-Path $TestDrive 'healthy.json'
+        & "$script:root/scripts/Test-TcmDrift.ps1" -MonitorId $script:monitorId -ReportPath $path
+        @( (Get-Content -Raw $path | ConvertFrom-Json).activeDrifts ).Count | Should -Be 0
+    }
+
+    It 'fails when the latest successful run is stale' {
+        Mock Invoke-RestMethod {
+            if ($Uri -like '*configurationMonitors/*') { return @{ status = 'active'; mode = 'monitorOnly' } }
+            return @{ value = @(@{ runStatus = 'successful'; runInitiationDateTime = [DateTimeOffset]::UtcNow.AddDays(-2).ToString('o'); runCompletionDateTime = [DateTimeOffset]::UtcNow.AddDays(-2).ToString('o') }) }
+        }
+        { & "$script:root/scripts/Test-TcmDrift.ps1" -MonitorId $script:monitorId -ReportPath (Join-Path $TestDrive 'stale.json') } | Should -Throw '*older than*'
+    }
+
+    It 'rejects unknown drift states instead of reporting healthy' {
+        Mock Invoke-RestMethod {
+            if ($Uri -like '*configurationMonitors/*') { return @{ status = 'active'; mode = 'monitorOnly' } }
+            if ($Uri -like '*configurationMonitoringResults*') {
+                return @{ value = @(@{ runStatus = 'successful'; runInitiationDateTime = [DateTimeOffset]::UtcNow.ToString('o'); runCompletionDateTime = [DateTimeOffset]::UtcNow.ToString('o') }) }
+            }
+            return @{ value = @(@{ status = 'unknownFutureValue' }) }
+        }
+        { & "$script:root/scripts/Test-TcmDrift.ps1" -MonitorId $script:monitorId -ReportPath (Join-Path $TestDrive 'unknown.json') } | Should -Throw '*unknown status*'
+    }
+
     It 'rejects off-host Graph links before obtaining a token' {
         . "$script:root/scripts/Graph.ps1"
         { Invoke-TcmGraph -Uri 'https://example.com/v1.0/steal' } | Should -Throw '*unexpected URL*'

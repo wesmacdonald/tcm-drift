@@ -19,7 +19,7 @@ $job = Invoke-TcmGraph -Method POST -Uri "$TcmRoot/configurationSnapshots/create
     resources = @($ResourceType)
 }
 if (-not $job.id) { throw 'Graph did not return a snapshot job ID.' }
-Write-Host "Snapshot job created: $($job.id)"
+Write-Output "Snapshot job created: $($job.id)"
 $deadline = [DateTimeOffset]::UtcNow.AddMinutes($TimeoutMinutes)
 do {
     $job = Invoke-TcmGraph -Uri "$TcmRoot/configurationSnapshotJobs/$($job.id)?`$select=id,status,resourceLocation,errorDetails"
@@ -39,4 +39,4 @@ if (-not $snapshot.resources -or @($snapshot.resources).Count -eq 0) {
     throw 'The snapshot contains no resources; no baseline was written.'
 }
 $snapshot | ConvertTo-Json -Depth 100 | Out-File -LiteralPath $OutputPath -Encoding utf8NoBOM -NoClobber
-Write-Host "Snapshot saved to $OutputPath. Review it before creating a monitor."
+Write-Output "Snapshot saved to $OutputPath. Review it before creating a monitor."
