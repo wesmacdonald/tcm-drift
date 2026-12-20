@@ -38,5 +38,5 @@ $snapshot = Invoke-TcmGraph -Uri $job.resourceLocation
 if (-not $snapshot.resources -or @($snapshot.resources).Count -eq 0) {
     throw 'The snapshot contains no resources; no baseline was written.'
 }
-$snapshot | ConvertTo-Json -Depth 100 | Set-Content -LiteralPath $OutputPath -Encoding utf8NoBOM -NoClobber
+$snapshot | ConvertTo-Json -Depth 100 | Out-File -LiteralPath $OutputPath -Encoding utf8NoBOM -NoClobber
 Write-Host "Snapshot saved to $OutputPath. Review it before creating a monitor."
