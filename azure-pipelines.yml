@@ -1,0 +1,41 @@
+trigger: none
+pr: none
+
+schedules:
+- cron: '0 7 * * *'
+  displayName: Daily drift report (07:00 UTC)
+  branches:
+    include:
+    - main
+  always: true
+
+pool:
+  vmImage: ubuntu-latest
+
+steps:
+- checkout: self
+
+- pwsh: New-Item -ItemType Directory -Force -Path $env:TCM_REPORT_DIR | Out-Null
+  displayName: Prepare report directory
+  env:
+    TCM_REPORT_DIR: $(Agent.TempDirectory)/tcm-report
+
+- task: AzureCLI@2
+  displayName: Check TCM monitor and drift
+  inputs:
+    azureSubscription: $(azureServiceConnection)
+    scriptType: pscore
+    scriptLocation: inlineScript
+    inlineScript: |
+      $ErrorActionPreference = 'Stop'
+      & "$(Build.SourcesDirectory)/scripts/Test-TcmDrift.ps1" -MonitorId $env:TCM_MONITOR_ID -ReportPath (Join-Path $env:TCM_REPORT_DIR 'drift-report.json')
+  env:
+    TCM_MONITOR_ID: $(tcmMonitorId)
+    TCM_REPORT_DIR: $(Agent.TempDirectory)/tcm-report
+
+- task: PublishPipelineArtifact@1
+  displayName: Publish restricted drift report
+  condition: always()
+  inputs:
+    targetPath: $(Agent.TempDirectory)/tcm-report
+    artifact: tcm-drift-report
